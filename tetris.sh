@@ -1,42 +1,265 @@
 #!/bin/bash
 
-block=(
-48 17 15 0
-34 48 34 34
-48 34 0 240
-17 48 68 68
+### prepare tetrominoes data
 
-32 16 142 0
-33 32 100 64
-32 33 14 32
-16 32 68 192
+tetrominoes=(
+    "...."
+    "xxxx"
+    "...."
+    "...."
 
-32 16 46 0
-33 32 68 96
-32 33 14 128
-16 32 196 64
+    "..x."
+    "..x."
+    "..x."
+    "..x."
 
-16 16 204 0
-16 16 204 0
-16 16 204 0
-16 16 204 0
+    "...."
+    "...."
+    "xxxx"
+    "...."
 
-32 16 108 0
-33 32 70 32
-32 33 6 192
-16 32 140 64
+    ".x.."
+    ".x.."
+    ".x.."
+    ".x.."
 
-32 16 78 0
-33 32 70 64
-32 33 14 64
-16 32 76 64
+    "x..."
+    "xxx."
+    "...."
+    "...."
 
-32 16 198 0
-33 32 38 64
-32 33 12 96
-16 32 76 128
+    ".xx."
+    ".x.."
+    ".x.."
+    "...."
+
+    "...."
+    "xxx."
+    "..x."
+    "...."
+
+    ".x.."
+    ".x.."
+    "xx.."
+    "...."
+
+    "..x."
+    "xxx."
+    "...."
+    "...."
+
+    ".x.."
+    ".x.."
+    ".xx."
+    "...."
+
+    "...."
+    "xxx."
+    "x..."
+    "...."
+
+    "xx.."
+    ".x.."
+    ".x.."
+    "...."
+
+    "xx.."
+    "xx.."
+    "...."
+    "...."
+
+    "xx.."
+    "xx.."
+    "...."
+    "...."
+
+    "xx.."
+    "xx.."
+    "...."
+    "...."
+
+    "xx.."
+    "xx.."
+    "...."
+    "...."
+
+    ".xx."
+    "xx.."
+    "...."
+    "...."
+
+    ".x.."
+    ".xx."
+    "..x."
+    "...."
+
+    "...."
+    ".xx."
+    "xx.."
+    "...."
+
+    "x..."
+    "xx.."
+    ".x.."
+    "...."
+
+    ".x.."
+    "xxx."
+    "...."
+    "...."
+
+    ".x.."
+    ".xx."
+    ".x.."
+    "...."
+
+    "...."
+    "xxx."
+    ".x.."
+    "...."
+
+    ".x.."
+    "xx.."
+    ".x.."
+    "...."
+
+    "xx.."
+    ".xx."
+    "...."
+    "...."
+
+    "..x."
+    ".xx."
+    ".x.."
+    "...."
+
+    "...."
+    "xx.."
+    ".xx."
+    "...."
+
+    ".x.."
+    "xx.."
+    "x..."
+    "...."
 )
 
+block=()
+
+string_to_bitmap() {
+    local str="$1"
+    local len="${#str}"
+    local m=0
+    local d=8
+    local v=0
+    local m0=3
+    for ((i = 0; i < len; i++)); do
+        char="${str:i:1}"
+        if [[ "$char" == "x" ]]; then
+            m=$i
+            if [[ $m0 -eq 3 ]]; then m0=$i; fi
+            v=$((v+d))
+        fi
+        d=$((d/2))
+    done
+
+    m=$((m%4))
+    m0=$((m0%4))
+    m=$((m*4+m0))
+    return $((m*16+v))
+}
+
+generate_tetrominoes() {
+    local bc=0
+    local b1=0
+    local b2=0
+    local hm=0
+    local vm=0
+    local minv=4
+    local maxv=0
+    local minh=4
+    local maxh=0
+
+    local item=""
+    local idx=0
+
+    for item in "${tetrominoes[@]}"; do
+        local mc=$((bc%4))
+
+        string_to_bitmap $item
+        local x=$?
+        local m=$((x/16))
+        local m0=$((m%4))
+        m=$((m/4))
+        local v=$((x%16))
+
+        case $mc in
+            0)
+            b1=$((b1+v*16))
+            if [[ $v -ne 0 ]]; then
+                if [[ $m0 -lt $minh ]]; then minh=$m0; fi
+                if [[ $m -gt $maxh ]]; then maxh=$m; fi
+                if [[ $minv -gt 0 ]]; then minv=0; fi
+                if [[ $maxv -lt 0 ]]; then maxv=0; fi
+            fi
+            ;;
+            1)
+            b1=$((b1+v))
+            if [[ $v -ne 0 ]]; then
+                if [[ $m0 -lt $minh ]]; then minh=$m0; fi
+                if [[ $m -gt $maxh ]]; then maxh=$m; fi
+                if [[ $minv -gt 1 ]]; then minv=1; fi
+                if [[ $maxv -lt 1 ]]; then maxv=1; fi
+            fi
+            ;;
+            2)
+            b2=$((b2+v*16))
+            if [[ $v -ne 0 ]]; then
+                if [[ $m0 -lt $minh ]]; then minh=$m0; fi
+                if [[ $m -gt $maxh ]]; then maxh=$m; fi
+                if [[ $minv -gt 2 ]]; then minv=2; fi
+                if [[ $maxv -lt 2 ]]; then maxv=2; fi
+            fi
+            ;;
+            3)
+            b2=$((b2+v))
+            if [[ $v -ne 0 ]]; then
+                if [[ $m0 -lt $minh ]]; then minh=$m0; fi
+                if [[ $m -gt $maxh ]]; then maxh=$m; fi
+                if [[ $minv -gt 3 ]]; then minv=3; fi
+                if [[ $maxv -lt 3 ]]; then maxv=3; fi
+            fi
+
+            dimh=$((maxh*16+minh))
+            dimv=$((maxv*16+minv))
+
+            block[$idx*4]=$dimh
+            block[$idx*4+1]=$dimv
+            block[$idx*4+2]=$b1
+            block[$idx*4+3]=$b2
+
+            ((idx++))
+
+            # echo $dimh $dimv $b1 $b2
+
+            b1=0
+            b2=0
+            vm=0
+            hm=0
+            minv=4
+            maxv=0
+            minh=4
+            maxh=0
+            ;;
+        esac
+
+        if [[ $((bc%16)) -eq 15 ]]; then echo ""; fi
+
+        ((bc++))
+    done
+}
+
+############# game routines
 
 draw_block() {
     pb=$1
@@ -69,7 +292,7 @@ draw_block() {
         done
     done
 
-    
+
     echo -n -e "\033[2;${col}H"
     debug_scanline 0
     local sl0=$?
@@ -168,7 +391,7 @@ draw_playfield() {
         echo -n "||"
         ((line++))
     done
-        
+
     echo -n -e "\033[${line};${col}H"
     echo -n "+============+"
 }
@@ -202,7 +425,7 @@ debug_scanline() {
     if [[ $sf -gt 0 ]]; then
         return $((bb<<sf))
     fi
-        
+
     sf=$((-sf))
     return $((bb>>sf))
 }
@@ -249,7 +472,7 @@ block_scanline() {
         scanline_value=$((bb<<sf))
         return
     fi
-        
+
     sf=$((-sf))
     scanline_value=$((bb>>sf))
 }
@@ -379,7 +602,7 @@ gameloop() {
 }
 
 process_input() {
-    # TODO adjust taking in consideration the length of the current tetrominoe 
+    # TODO adjust taking in consideration the length of the current tetrominoe
     if [[ $brow -lt 5 ]]; then
         return
     fi
@@ -402,6 +625,10 @@ process_input() {
          ;;
     esac
 }
+
+##### Game Begin
+
+generate_tetrominoes
 
 cycle=0
 
